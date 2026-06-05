@@ -350,11 +350,15 @@ def buscar_empresas(
         cnae_fiscal       : código CNAE — só o principal.
         natureza_juridica : código numérico (ex. 2062 = LTDA, 2135 = empresário
                             individual, 3999 = associação privada).
-        cnpf_socio        : CNPJ ou CPF MASCARADO (***NNNNNN**) de sócio no QSA —
-                            acha TODAS as empresas de um mesmo sócio. ATENÇÃO:
-                            o CPF mascarado oculta 5 dígitos, então pode haver
-                            colisão de homônimos de máscara — confirme pelo NOME
-                            do sócio no QSA dos resultados.
+        cnpf_socio        : CNPJ ou CPF MASCARADO (***NNNNNN**) de sócio no QSA.
+                            ATENÇÃO 1: o CPF mascarado oculta 5 dígitos — há
+                            colisão de homônimos de máscara; confirme pelo NOME
+                            do sócio no QSA dos resultados (use detalhado=True).
+                            ATENÇÃO 2: é a busca mais PESADA do servidor — use
+                            limit pequeno (≤10) ou ela estoura o timeout de 90s
+                            (HTTP 408). Para mapear TODAS as empresas de um
+                            sócio, PREFIRA relacoes_societarias (grafo): é
+                            rápido e sem colisão (hash distingue homônimos).
 
     LIMITAÇÕES do servidor: sem busca por razão social/nome (texto livre);
     sem filtro por situação cadastral (filtre client-side se precisar).
@@ -390,10 +394,16 @@ def buscar_empresas(
     if cursor:
         params["cursor"] = cursor.strip()
 
+    if cnpf_socio and params["limit"] > 10:
+        params["limit"] = 10  # busca por sócio é pesada; >10 estoura o timeout do servidor
     try:
         r = _request(f"{API_BASE}/", params=params)
     except Exception as exc:  # noqa: BLE001
         return f"<erro>{_escape_xml(str(exc))}</erro>"
+    if r.status_code == 408:
+        return ("<erro>Timeout do servidor (HTTP 408) — esta combinação de filtros é "
+                "pesada. Reduza o limit (ex. 5) ou, para mapear as empresas de um "
+                "sócio, use relacoes_societarias (grafo, mais rápido).</erro>")
     if r.status_code != 200:
         return f"<erro>HTTP {r.status_code}: {_escape_xml(r.text[:300])}</erro>"
     data = r.json()

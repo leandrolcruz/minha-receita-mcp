@@ -1,6 +1,6 @@
 [project]
 name = "minha-receita"
-version = "0.1.0"
+version = "0.1.1"
 description = "MCP server para dados de CNPJ da Receita Federal via API pública do projeto Minha Receita (minhareceita.org). Sem autenticação. Consulta cadastral completa (razão social, situação, endereço, CNAE, QSA), busca paginada por UF/município/CNAE/natureza jurídica/sócio, e grafo societário experimental (relações e conexão entre entidades)."
 authors = [{name = "Leandro Leite", email = "leandrolcruz2@gmail.com"}]
 requires-python = ">=3.10"
